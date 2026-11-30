@@ -20,7 +20,6 @@ builder.Services.AddScoped<IMaterialService, MaterialService>();
 
 // Serviço geoespacial
 builder.Services.AddScoped<IPoligonoService, PoligonoService>();
-
 // Novo módulo
 builder.Services.AddScoped<IOperadorService, OperadorService>();
 
