@@ -18,6 +18,7 @@ builder.Services.AddScoped<IModeloEquipamentoService, ModeloEquipamentoService>(
 builder.Services.AddScoped<IOperadorService, OperadorService>();
 builder.Services.AddScoped<IMaterialService, MaterialService>();
 builder.Services.AddScoped<ILitologiaService, LitologiaService>();
+builder.Services.AddScoped<ILocacaoService, LocacaoService>();
 
 // Serviço geoespacial
 builder.Services.AddScoped<IPoligonoService, PoligonoService>();
