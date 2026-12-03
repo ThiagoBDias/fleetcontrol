@@ -1,0 +1,13 @@
+
+using FleetControl.Api.Application.DTOs.Viagens;
+
+namespace FleetControl.Api.Application.Interfaces;
+
+public interface IViagemService
+{
+    Task<IEnumerable<ViagemResponse>> ListarAsync();
+
+    Task<ViagemResponse?> BuscarPorIdAsync(long id);
+
+    Task<ViagemResponse> CriarAsync(CriarViagemRequest request);
+}

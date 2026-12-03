@@ -1,0 +1,48 @@
+
+using FleetControl.Api.Application.DTOs.Viagens;
+using FleetControl.Api.Application.Interfaces;
+using Microsoft.AspNetCore.Mvc;
+
+namespace FleetControl.Api.Controllers;
+
+[ApiController]
+[Route("api/[controller]")]
+public class ViagensController : ControllerBase
+{
+    private readonly IViagemService _service;
+
+    public ViagensController(IViagemService service)
+    {
+        _service = service;
+    }
+
+    [HttpGet]
+    public async Task<ActionResult<IEnumerable<ViagemResponse>>> GetViagens()
+    {
+        var viagens = await _service.ListarAsync();
+        return Ok(viagens);
+    }
+
+    [HttpGet("{id:long}")]
+    public async Task<ActionResult<ViagemResponse>> GetViagem(long id)
+    {
+        var viagem = await _service.BuscarPorIdAsync(id);
+
+        if (viagem is null)
+            return NotFound();
+
+        return Ok(viagem);
+    }
+
+    [HttpPost]
+    public async Task<ActionResult<ViagemResponse>> CriarViagem(
+        [FromBody] CriarViagemRequest request)
+    {
+        var viagem = await _service.CriarAsync(request);
+
+        return CreatedAtAction(
+            nameof(GetViagem),
+            new { id = viagem.Id },
+            viagem);
+    }
+}
