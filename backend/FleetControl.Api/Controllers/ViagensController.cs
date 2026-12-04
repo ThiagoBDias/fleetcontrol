@@ -45,4 +45,19 @@ public class ViagensController : ControllerBase
             new { id = viagem.Id },
             viagem);
     }
+
+[HttpPatch("{id:long}/finalizar")]
+public async Task<ActionResult<ViagemResponse>> FinalizarViagem(
+    long id,
+    [FromBody] FinalizarViagemRequest request)
+{
+    var viagem = await _service.FinalizarAsync(
+        id,
+        request.Fim);
+
+    return Ok(viagem);
+}
+
+
+
 }

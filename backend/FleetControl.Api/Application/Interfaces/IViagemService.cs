@@ -9,5 +9,10 @@ public interface IViagemService
 
     Task<ViagemResponse?> BuscarPorIdAsync(long id);
 
-    Task<ViagemResponse> CriarAsync(CriarViagemRequest request);
+    Task<ViagemResponse> CriarAsync(
+        CriarViagemRequest request);
+
+    Task<ViagemResponse> FinalizarAsync(
+        long id,
+        DateTime fim);
 }

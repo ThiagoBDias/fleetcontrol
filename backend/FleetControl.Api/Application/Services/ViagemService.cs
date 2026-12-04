@@ -1,4 +1,3 @@
-
 using FleetControl.Api.Application.DTOs.Viagens;
 using FleetControl.Api.Application.Exceptions;
 using FleetControl.Api.Application.Interfaces;
@@ -64,10 +63,8 @@ public class ViagemService : IViagemService
             .FirstOrDefaultAsync();
     }
 
-    public async Task<ViagemResponse> CriarAsync(
-        CriarViagemRequest request)
+    public async Task<ViagemResponse> CriarAsync(CriarViagemRequest request)
     {
-        // Validar data
         if (request.Inicio == default ||
             request.Inicio.Kind != DateTimeKind.Utc)
         {
@@ -75,7 +72,6 @@ public class ViagemService : IViagemService
                 "Informe uma data de início válida em UTC.");
         }
 
-        // Validar massa
         if (request.Massa.HasValue)
         {
             if (request.Massa.Value < 0 ||
@@ -85,36 +81,30 @@ public class ViagemService : IViagemService
                     "Massa fora do intervalo permitido.");
             }
 
-            if (decimal.Round(request.Massa.Value, 2)
-                != request.Massa.Value)
+            if (decimal.Round(request.Massa.Value, 2) != request.Massa.Value)
             {
                 throw new BusinessRuleException(
                     "A massa deve ter no máximo duas casas decimais.");
             }
         }
 
-        // Verificar locação
         var locacao = await _context.Locacoes
             .AsNoTracking()
             .FirstOrDefaultAsync(l => l.Id == request.LocacaoId);
 
         if (locacao is null)
-            throw new BusinessRuleException(
-                "Locação não encontrada.");
+            throw new BusinessRuleException("Locação não encontrada.");
 
         if (locacao.Status != "ATIVA")
-            throw new BusinessRuleException(
-                "A locação não está ativa.");
+            throw new BusinessRuleException("A locação não está ativa.");
 
         if (request.Inicio < locacao.Inicio ||
-            (locacao.Fim.HasValue &&
-             request.Inicio >= locacao.Fim.Value))
+            (locacao.Fim.HasValue && request.Inicio >= locacao.Fim.Value))
         {
             throw new BusinessRuleException(
                 "O início da viagem está fora do período da locação.");
         }
 
-        // Validar origem e destino
         if (request.OrigemPoligonoId != locacao.OrigemPoligonoId ||
             request.DestinoPoligonoId != locacao.DestinoPoligonoId)
         {
@@ -122,7 +112,6 @@ public class ViagemService : IViagemService
                 "Origem e destino devem corresponder à locação.");
         }
 
-        // Verificar alocação do equipamento
         var alocacao = await _context.AlocacoesEquipamentos
             .AsNoTracking()
             .FirstOrDefaultAsync(a =>
@@ -134,14 +123,12 @@ public class ViagemService : IViagemService
                 "Alocação de equipamento não encontrada nesta locação.");
 
         if (request.Inicio < alocacao.Inicio ||
-            (alocacao.Fim.HasValue &&
-             request.Inicio >= alocacao.Fim.Value))
+            (alocacao.Fim.HasValue && request.Inicio >= alocacao.Fim.Value))
         {
             throw new BusinessRuleException(
                 "O equipamento não está alocado no início da viagem.");
         }
 
-        // Validar litologia opcional
         if (request.LitologiaId.HasValue)
         {
             var litologiaValida = await _context.Litologias
@@ -151,13 +138,10 @@ public class ViagemService : IViagemService
                     l.Ativo);
 
             if (!litologiaValida)
-            {
                 throw new BusinessRuleException(
                     "Litologia inválida ou inativa para esta mina.");
-            }
         }
 
-        // Validar equipamento de carga opcional
         if (request.EquipamentoCargaId.HasValue)
         {
             var cargaValida = await _context.Equipamentos
@@ -168,13 +152,10 @@ public class ViagemService : IViagemService
                     !e.Bloqueado);
 
             if (!cargaValida)
-            {
                 throw new BusinessRuleException(
                     "Equipamento de carga indisponível nesta mina.");
-            }
         }
 
-        // Criar viagem
         var viagem = new Viagem
         {
             Codigo = Guid.NewGuid(),
@@ -192,6 +173,80 @@ public class ViagemService : IViagemService
         };
 
         _context.Viagens.Add(viagem);
+        await _context.SaveChangesAsync();
+
+        return new ViagemResponse
+        {
+            Id = viagem.Id,
+            Codigo = viagem.Codigo,
+            LocacaoId = viagem.LocacaoId,
+            AlocacaoEquipamentoId = viagem.AlocacaoEquipamentoId,
+            OrigemPoligonoId = viagem.OrigemPoligonoId,
+            DestinoPoligonoId = viagem.DestinoPoligonoId,
+            LitologiaId = viagem.LitologiaId,
+            EquipamentoCargaId = viagem.EquipamentoCargaId,
+            Massa = viagem.Massa,
+            Inicio = viagem.Inicio,
+            Fim = viagem.Fim,
+            Status = viagem.Status,
+            CriadoEm = viagem.CriadoEm
+        };
+    }
+
+    public async Task<ViagemResponse> FinalizarAsync(long id, DateTime fim)
+    {
+        if (fim == default || fim.Kind != DateTimeKind.Utc)
+            throw new BusinessRuleException(
+                "Informe uma data de finalização válida em UTC.");
+
+        var viagem = await _context.Viagens
+            .Include(v => v.Locacao)
+            .Include(v => v.AlocacaoEquipamento)
+            .FirstOrDefaultAsync(v => v.Id == id);
+
+        if (viagem is null)
+            throw new BusinessRuleException("Viagem não encontrada.");
+
+        if (viagem.Status != "EM_ANDAMENTO")
+            throw new BusinessRuleException(
+                "Somente viagens em andamento podem ser finalizadas.");
+
+        if (fim <= viagem.Inicio)
+            throw new BusinessRuleException(
+                "O término deve ser posterior ao início da viagem.");
+
+        var ultimoEvento = await _context.EventosViagem
+            .AsNoTracking()
+            .Where(e => e.ViagemId == id)
+            .OrderByDescending(e => e.DataHora)
+            .ThenByDescending(e => e.Id)
+            .FirstOrDefaultAsync();
+
+        if (ultimoEvento is null || ultimoEvento.TipoEvento != "BASCULANDO")
+            throw new BusinessRuleException(
+                "A viagem só pode ser finalizada após BASCULANDO.");
+
+        if (fim < ultimoEvento.DataHora)
+            throw new BusinessRuleException(
+                "O término não pode ser anterior ao último evento.");
+
+        if (viagem.Locacao.Fim.HasValue &&
+            fim > viagem.Locacao.Fim.Value)
+        {
+            throw new BusinessRuleException(
+                "O término ultrapassa o período da locação.");
+        }
+
+        if (viagem.AlocacaoEquipamento.Fim.HasValue &&
+            fim > viagem.AlocacaoEquipamento.Fim.Value)
+        {
+            throw new BusinessRuleException(
+                "O término ultrapassa a alocação do equipamento.");
+        }
+
+        viagem.Fim = fim;
+        viagem.Status = "FINALIZADA";
+
         await _context.SaveChangesAsync();
 
         return new ViagemResponse
