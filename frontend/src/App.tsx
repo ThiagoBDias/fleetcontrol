@@ -20,7 +20,6 @@ const indicadores = [
 
 function App() {
   const [pagina, setPagina] = useState<Pagina>('Visão geral')
-
   return (
     <div className="app">
       <header className="cabecalho">
