@@ -137,3 +137,45 @@
   outline: 3px solid #60a5fa;
   outline-offset: 2px;
 }
+
+
+.campo-busca {
+  width: 100%;
+  max-width: 420px;
+  padding: 12px 16px;
+  margin-bottom: 20px;
+  border: 1px solid #dce3ec;
+  border-radius: 8px;
+  font: inherit;
+}
+
+.tabela-container {
+  overflow-x: auto;
+  background: white;
+  border: 1px solid #e5eaf1;
+  border-radius: 12px;
+}
+
+.tabela {
+  width: 100%;
+  border-collapse: collapse;
+  text-align: left;
+}
+
+.tabela th,
+.tabela td {
+  padding: 16px 20px;
+  border-bottom: 1px solid #eef1f5;
+}
+
+.tabela th {
+  background: #f8fafc;
+  color: #64748b;
+  font-size: 14px;
+}
+
+.sem-resultados {
+  padding: 32px !important;
+  text-align: center;
+  color: #64748b;
+}
