@@ -11,21 +11,20 @@ export type EquipamentoApi = {
   criadoEm: string
 }
 
-type RespostaEquipamentos = {
-  value: EquipamentoApi[]
-  count: number
-}
-
-const API_URL = 'http://localhost:5246'
-
 export async function buscarEquipamentos(): Promise<EquipamentoApi[]> {
-  const resposta = await fetch(`${API_URL}/api/equipamentos`)
+  const resposta = await fetch('/api/equipamentos')
 
   if (!resposta.ok) {
-    throw new Error(`Erro ao consultar equipamentos: HTTP ${resposta.status}`)
+    throw new Error(
+      `Erro ao consultar equipamentos: HTTP ${resposta.status}`
+    )
   }
 
-  const dados: RespostaEquipamentos = await resposta.json()
+  const dados: unknown = await resposta.json()
 
-  return dados.value
+  if (!Array.isArray(dados)) {
+    throw new Error('Formato de resposta inesperado da API')
+  }
+
+  return dados as EquipamentoApi[]
 }
