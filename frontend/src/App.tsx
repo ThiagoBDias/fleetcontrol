@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from 'react'
 import './App.css'
 import MapaOperacional from './components/MapaOperacional'
 import { buscarEquipamentos, type EquipamentoApi } from './services/equipamentos'
+import { buscarLocacoes, type LocacaoApi } from './services/locacoes'
 
 type Pagina = 'Visão geral' | 'Equipamentos' | 'Locações' | 'Viagens'
 type Status = 'ATIVO' | 'MANUTENCAO' | 'BLOQUEADO' | 'ATIVA' | 'FINALIZADA' | 'EM_ANDAMENTO'
