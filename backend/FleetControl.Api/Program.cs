@@ -27,8 +27,7 @@ builder.Services.AddScoped<IEventoViagemService, EventoViagemService>();
 // Serviço geoespacial
 builder.Services.AddScoped<IPoligonoService, PoligonoService>();
 
-// Novo módulo
-builder.Services.AddScoped<IOperadorService, OperadorService>();
+
 
 // Tratamento global de exceções
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
