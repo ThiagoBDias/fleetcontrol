@@ -1,16 +1,20 @@
 
+using System.Text;
 using FleetControl.Api.Infrastructure.Data;
 using FleetControl.Api.ExceptionHandlers;
-using Microsoft.EntityFrameworkCore;
 using FleetControl.Api.Application.Interfaces;
 using FleetControl.Api.Application.Services;
+using Microsoft.AspNetCore.Authentication.JwtBearer;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.IdentityModel.Tokens;
 
 var builder = WebApplication.CreateBuilder(args);
 
 // Controllers
 builder.Services.AddControllers();
 
-// Application Services
+// Serviços da aplicação
 builder.Services.AddScoped<IEquipamentoService, EquipamentoService>();
 builder.Services.AddScoped<IEmpresaService, EmpresaService>();
 builder.Services.AddScoped<IMinaService, MinaService>();
@@ -23,13 +27,9 @@ builder.Services.AddScoped<IAlocacaoEquipamentoService, AlocacaoEquipamentoServi
 builder.Services.AddScoped<IAlocacaoOperadorService, AlocacaoOperadorService>();
 builder.Services.AddScoped<IViagemService, ViagemService>();
 builder.Services.AddScoped<IEventoViagemService, EventoViagemService>();
-
-// Serviço geoespacial
 builder.Services.AddScoped<IPoligonoService, PoligonoService>();
 
-
-
-// Tratamento global de exceções
+// Tratamento de exceções
 builder.Services.AddExceptionHandler<GlobalExceptionHandler>();
 builder.Services.AddProblemDetails();
 
@@ -38,9 +38,59 @@ builder.Services.AddDbContext<FleetControlDbContext>(options =>
 {
     options.UseNpgsql(
         builder.Configuration.GetConnectionString("DefaultConnection"),
-        npgsqlOptions => npgsqlOptions.UseNetTopologySuite()
+        npgsql => npgsql.UseNetTopologySuite()
     );
 });
+
+// Configuração JWT
+var jwtKey = builder.Configuration["Jwt:Key"]
+    ?? throw new InvalidOperationException("Jwt:Key não configurada.");
+
+var jwtIssuer = builder.Configuration["Jwt:Issuer"]
+    ?? throw new InvalidOperationException("Jwt:Issuer não configurado.");
+
+var jwtAudience = builder.Configuration["Jwt:Audience"]
+    ?? throw new InvalidOperationException("Jwt:Audience não configurado.");
+
+var keyBytes = Convert.FromBase64String(jwtKey);
+
+if (keyBytes.Length < 32)
+{
+    throw new InvalidOperationException(
+        "A chave JWT precisa ter pelo menos 32 bytes."
+    );
+}
+
+builder.Services
+    .AddAuthentication(JwtBearerDefaults.AuthenticationScheme)
+    .AddJwtBearer(options =>
+    {
+        options.TokenValidationParameters = new TokenValidationParameters
+        {
+            ValidateIssuer = true,
+            ValidIssuer = jwtIssuer,
+
+            ValidateAudience = true,
+            ValidAudience = jwtAudience,
+
+            ValidateIssuerSigningKey = true,
+            IssuerSigningKey = new SymmetricSecurityKey(keyBytes),
+
+            RequireSignedTokens = true,
+            RequireExpirationTime = true,
+            ValidateLifetime = true,
+
+            ClockSkew = TimeSpan.FromSeconds(30)
+        };
+    });
+
+// Autenticação obrigatória por padrão
+builder.Services.AddAuthorizationBuilder()
+    .SetFallbackPolicy(
+        new AuthorizationPolicyBuilder()
+            .RequireAuthenticatedUser()
+            .Build()
+    );
 
 // OpenAPI
 builder.Services.AddOpenApi();
@@ -50,23 +100,13 @@ var app = builder.Build();
 // Tratamento global de exceções
 app.UseExceptionHandler();
 
-// Teste de conexão com o banco
-using (var scope = app.Services.CreateScope())
-{
-    var db = scope.ServiceProvider
-        .GetRequiredService<FleetControlDbContext>();
-
-    Console.WriteLine($"Banco conectado: {db.Database.CanConnect()}");
-}
-
 if (app.Environment.IsDevelopment())
 {
     app.MapOpenApi();
 }
 
-//app.UseHttpsRedirection();
-
-//app.UseAuthorization();
+app.UseAuthentication();
+app.UseAuthorization();
 
 app.MapControllers();
 
