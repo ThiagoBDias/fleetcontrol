@@ -1,4 +1,7 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
+import './Login.css'
+import { realizarLogin } from './services/auth'
+import { ApiUnauthorizedError } from './services/api'
 import './App.css'
 import MapaOperacional from './components/MapaOperacional'
 import { buscarEquipamentos, type EquipamentoApi } from './services/equipamentos'
@@ -17,7 +20,7 @@ function StatusTag({ valor }: { valor: string }) {
   return <span className={`status status-${tipo}`}>{valor.replaceAll('_', ' ')}</span>
 }
 
-function App() {
+function Painel({ token, onLogout }: { token: string; onLogout: () => void }) {
   const [pagina, setPagina] = useState<Pagina>('Visão geral')
   const [busca, setBusca] = useState('')
   const [filtroStatus, setFiltroStatus] = useState('TODOS')
@@ -36,12 +39,16 @@ function App() {
 
     async function carregar() {
       try {
-        const dados = await buscarEquipamentos()
+        const dados = await buscarEquipamentos(token)
         if (ativo) {
           setEquipamentos(dados)
           setErroEquipamentos(null)
         }
       } catch (erro) {
+        if (ativo && erro instanceof ApiUnauthorizedError) {
+          onLogout()
+          return
+        }
         if (ativo) {
           setErroEquipamentos(erro instanceof Error ? erro.message : 'Falha ao carregar equipamentos.')
         }
@@ -52,19 +59,23 @@ function App() {
 
     void carregar()
     return () => { ativo = false }
-  }, [])
+  }, [token, onLogout])
 
   useEffect(() => {
     let ativo = true
 
     async function carregarLocacoes() {
       try {
-        const dados = await buscarLocacoes()
+        const dados = await buscarLocacoes(token)
         if (ativo) {
           setLocacoesApi(dados)
           setErroLocacoes(null)
         }
       } catch (erro) {
+        if (ativo && erro instanceof ApiUnauthorizedError) {
+          onLogout()
+          return
+        }
         if (ativo) {
           setErroLocacoes(erro instanceof Error ? erro.message : 'Falha ao carregar locações.')
         }
@@ -75,19 +86,23 @@ function App() {
 
     void carregarLocacoes()
     return () => { ativo = false }
-  }, [])
+  }, [token, onLogout])
 
   useEffect(() => {
     let ativo = true
 
     async function carregarViagens() {
       try {
-        const dados = await buscarViagens()
+        const dados = await buscarViagens(token)
         if (ativo) {
           setViagens(dados)
           setErroViagens(null)
         }
       } catch (erro) {
+        if (ativo && erro instanceof ApiUnauthorizedError) {
+          onLogout()
+          return
+        }
         if (ativo) {
           setErroViagens(erro instanceof Error ? erro.message : 'Falha ao carregar viagens.')
         }
@@ -98,7 +113,7 @@ function App() {
 
     void carregarViagens()
     return () => { ativo = false }
-  }, [])
+  }, [token, onLogout])
 
   function mudarPagina(novaPagina: Pagina) {
     setPagina(novaPagina)
@@ -147,7 +162,7 @@ function App() {
     <div className="app">
       <header className="cabecalho">
         <div className="marca"><span className="marca-icone">FC</span><div><h1>FleetControl</h1><span>Painel de gestão operacional</span></div></div>
-        <span className="ambiente">DEMONSTRAÇÃO</span>
+        <button type="button" className="sair-botao" onClick={onLogout}>Sair</button>
       </header>
 
       <main className="conteudo">
@@ -244,6 +259,71 @@ function App() {
         <p className="aviso">Ambiente de desenvolvimento — equipamentos, locações e viagens consultados na API local; mapa demonstrativo com posições fictícias.</p>
       </main>
     </div>
+  )
+}
+
+function App() {
+  const [sessao, setSessao] = useState<{ token: string; expiresAt: string } | null>(null)
+  const [usuario, setUsuario] = useState('admin')
+  const [senha, setSenha] = useState('')
+  const [enviando, setEnviando] = useState(false)
+  const [erroLogin, setErroLogin] = useState('')
+
+  // Sem persistência em localStorage/sessionStorage: recarregar a página encerra a sessão.
+  function sair() {
+    setSessao(null)
+    setSenha('')
+    setErroLogin('')
+  }
+
+  useEffect(() => {
+    if (!sessao) return
+    const restante = new Date(sessao.expiresAt).getTime() - Date.now()
+    if (!Number.isFinite(restante) || restante <= 0) {
+      sair()
+      return
+    }
+    const timer = window.setTimeout(() => sair(), restante)
+    return () => window.clearTimeout(timer)
+  }, [sessao])
+
+  async function entrar(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault()
+    if (enviando) return
+    setEnviando(true)
+    setErroLogin('')
+    try {
+      const resposta = await realizarLogin(usuario.trim(), senha)
+      const validade = new Date(resposta.expiresAt).getTime()
+      if (!resposta.accessToken || !Number.isFinite(validade) || validade <= Date.now()) {
+        throw new Error('A API retornou uma sessão inválida.')
+      }
+      setSenha('')
+      setSessao({ token: resposta.accessToken, expiresAt: resposta.expiresAt })
+    } catch (erro) {
+      setErroLogin(erro instanceof Error ? erro.message : 'Falha ao autenticar.')
+    } finally {
+      setEnviando(false)
+    }
+  }
+
+  if (sessao) return <Painel token={sessao.token} onLogout={sair} />
+
+  return (
+    <main className="login-pagina">
+      <form className="login-cartao" onSubmit={entrar}>
+        <div className="login-marca">FC</div>
+        <h1>FleetControl</h1>
+        <p>Acesso privado ao painel operacional</p>
+        <label htmlFor="fc-usuario">Usuário</label>
+        <input id="fc-usuario" value={usuario} onChange={e => setUsuario(e.target.value)} autoComplete="username" required />
+        <label htmlFor="fc-senha">Senha</label>
+        <input id="fc-senha" type="password" value={senha} onChange={e => setSenha(e.target.value)} autoComplete="current-password" required />
+        {erroLogin && <p className="login-erro" role="alert">{erroLogin}</p>}
+        <button type="submit" disabled={enviando}>{enviando ? 'Entrando...' : 'Entrar'}</button>
+        <small>Ambiente de desenvolvimento • API local</small>
+      </form>
+    </main>
   )
 }
 

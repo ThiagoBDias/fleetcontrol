@@ -9,7 +9,7 @@ public class CriarEventoViagemRequest
     public long ViagemId { get; set; }
 
     [Required]
-    [StringLength(50)]
+    [StringLength(30)]
     public string TipoEvento { get; set; } = string.Empty;
 
     public DateTime DataHora { get; set; }
