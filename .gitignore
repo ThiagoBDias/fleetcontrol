@@ -74,6 +74,13 @@ ScaffoldingReadMe.txt
 # StyleCop
 StyleCopReport.xml
 
+# Arquivos gerados pela publicação da API
+/publish-api/
+
+# Arquivos temporários do .NET
+**/bin/
+**/obj/
+
 # Files built by Visual Studio
 *_i.c
 *_p.c
