@@ -1,0 +1,9 @@
+**/bin/
+**/obj/
+**/node_modules/
+**/.env
+**/.env.*
+**/appsettings.*.local.json
+.git/
+frontend/
+publish-api/
