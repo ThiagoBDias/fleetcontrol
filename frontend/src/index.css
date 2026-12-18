@@ -63,3 +63,20 @@
   font: inherit;
 }
 .sair-botao:hover { background: rgba(255,255,255,.12); }
+
+html,
+body,
+#root {
+  margin: 0;
+  padding: 0;
+  width: 100%;
+  min-height: 100%;
+}
+
+body {
+  min-width: 320px;
+}
+
+#root {
+  min-height: 100vh;
+}
