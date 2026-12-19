@@ -7,6 +7,7 @@ import MapaOperacional from './components/MapaOperacional'
 import { buscarEquipamentos, type EquipamentoApi } from './services/equipamentos'
 import { buscarLocacoes, type LocacaoApi } from './services/locacoes'
 import { buscarViagens, type ViagemApi } from './services/viagens'
+import NovaViagemForm from './components/NovaViagemForm'
 
 type Pagina = 'Visão geral' | 'Equipamentos' | 'Locações' | 'Viagens'
 const paginas: Pagina[] = ['Visão geral', 'Equipamentos', 'Locações', 'Viagens']
@@ -33,6 +34,7 @@ function Painel({ token, onLogout }: { token: string; onLogout: () => void }) {
   const [viagens, setViagens] = useState<ViagemApi[]>([])
   const [carregandoViagens, setCarregandoViagens] = useState(true)
   const [erroViagens, setErroViagens] = useState<string | null>(null)
+  const [formNovaViagemAberto, setFormNovaViagemAberto] = useState(false)
 
   useEffect(() => {
     let ativo = true
@@ -119,6 +121,7 @@ function Painel({ token, onLogout }: { token: string; onLogout: () => void }) {
     setPagina(novaPagina)
     setBusca('')
     setFiltroStatus('TODOS')
+    setFormNovaViagemAberto(false)
   }
 
   const resumo = [
@@ -219,6 +222,13 @@ function Painel({ token, onLogout }: { token: string; onLogout: () => void }) {
           </>
         ) : (
           <>
+            {pagina === 'Viagens' && (
+              <div className="fc-viagens-acoes">
+                <button type="button" className="fc-nova-viagem-botao" onClick={() => setFormNovaViagemAberto(true)}>
+                  + Nova viagem
+                </button>
+              </div>
+            )}
             <div className="filtros">
               <input type="search" value={busca} onChange={e => setBusca(e.target.value)} className="campo-busca"
                 placeholder={`Buscar ${pagina.toLocaleLowerCase('pt-BR')}...`} aria-label={`Buscar ${pagina.toLocaleLowerCase('pt-BR')}`} />
@@ -255,6 +265,35 @@ function Painel({ token, onLogout }: { token: string; onLogout: () => void }) {
               </div>
             )}
           </>
+        )}
+        {pagina === 'Viagens' && formNovaViagemAberto && (
+          <NovaViagemForm
+            token={token}
+            locacoes={locacoesApi}
+            equipamentos={equipamentos}
+            onFechar={() => setFormNovaViagemAberto(false)}
+            onSessaoExpirada={onLogout}
+            onCriada={async () => {
+              setCarregandoViagens(true)
+              setErroViagens(null)
+              try {
+                const atualizadas = await buscarViagens(token)
+                setViagens(atualizadas)
+                setBusca('')
+                setFiltroStatus('TODOS')
+                setFormNovaViagemAberto(false)
+              } catch (erro) {
+                if (erro instanceof ApiUnauthorizedError) {
+                  onLogout()
+                  return
+                }
+                setErroViagens(erro instanceof Error ? erro.message : 'Falha ao atualizar viagens.')
+                setFormNovaViagemAberto(false)
+              } finally {
+                setCarregandoViagens(false)
+              }
+            }}
+          />
         )}
         <p className="aviso">Ambiente de desenvolvimento — equipamentos, locações e viagens consultados na API local; mapa demonstrativo com posições fictícias.</p>
       </main>
