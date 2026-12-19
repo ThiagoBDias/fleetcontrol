@@ -3,6 +3,7 @@
 ## Demonstração do sistema
 
 ![Dashboard operacional do FleetControl](docs/Images/dashboard.png)
+
 [Acessar demonstração online](https://thiagobdias.github.io/fleetcontrol/)
 
 **Sistema de gestão operacional de frotas para mineração**, desenvolvido a partir de fluxos de trabalho do ambiente de lavra, com foco em integridade dos dados, rastreabilidade de viagens e regras de negócio.
