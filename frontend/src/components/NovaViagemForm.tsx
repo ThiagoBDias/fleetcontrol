@@ -1,7 +1,12 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import type { LocacaoApi } from '../services/locacoes'
 import type { EquipamentoApi } from '../services/equipamentos'
 import { criarViagem, type CriarViagemRequest } from '../services/viagens'
+import {
+  buscarAlocacoesEquipamentos,
+  filtrarAlocacoesValidas,
+  type AlocacaoEquipamentoApi,
+} from '../services/alocacoesEquipamentos'
 import './NovaViagemForm.css'
 
 type Props = {
@@ -24,7 +29,12 @@ function opcionalId(valor: string): number | null {
 }
 
 export default function NovaViagemForm({
-  token, locacoes, equipamentos, onFechar, onCriada, onSessaoExpirada,
+  token,
+  locacoes,
+  equipamentos,
+  onFechar,
+  onCriada,
+  onSessaoExpirada,
 }: Props) {
   const [locacaoId, setLocacaoId] = useState('')
   const [alocacaoId, setAlocacaoId] = useState('')
@@ -34,10 +44,49 @@ export default function NovaViagemForm({
   const [inicio, setInicio] = useState('')
   const [erro, setErro] = useState('')
   const [salvando, setSalvando] = useState(false)
+  const [alocacoes, setAlocacoes] = useState<AlocacaoEquipamentoApi[]>([])
+  const [carregandoAlocacoes, setCarregandoAlocacoes] = useState(true)
+  const [erroAlocacoes, setErroAlocacoes] = useState('')
 
-  const locacao = locacoes.find(item => item.id === Number(locacaoId))
-  const locacoesAtivas = locacoes.filter(item => item.status === 'ATIVA')
+  const locacoesAtivas = useMemo(
+    () => locacoes.filter(item => item.status === 'ATIVA'),
+    [locacoes],
+  )
+  const locacao = locacoesAtivas.find(item => item.id === Number(locacaoId))
   const equipamentosCarga = equipamentos.filter(item => item.status === 'ATIVO' && !item.bloqueado)
+
+  const alocacoesValidas = useMemo(() => {
+    const idLocacao = numeroId(locacaoId)
+    if (!idLocacao || !inicio) return []
+    const data = new Date(inicio)
+    if (Number.isNaN(data.getTime())) return []
+    return filtrarAlocacoesValidas(alocacoes, idLocacao, data.toISOString())
+  }, [alocacoes, locacaoId, inicio])
+
+  useEffect(() => {
+    let ativo = true
+    async function carregar() {
+      try {
+        const dados = await buscarAlocacoesEquipamentos(token)
+        if (ativo) {
+          setAlocacoes(dados)
+          setErroAlocacoes('')
+        }
+      } catch (falha) {
+        if (!ativo) return
+        const mensagem = falha instanceof Error ? falha.message : 'Falha ao consultar alocações.'
+        if (mensagem.includes('HTTP 401') || mensagem.includes('Sessão expirada')) {
+          onSessaoExpirada()
+          return
+        }
+        setErroAlocacoes(mensagem)
+      } finally {
+        if (ativo) setCarregandoAlocacoes(false)
+      }
+    }
+    void carregar()
+    return () => { ativo = false }
+  }, [token, onSessaoExpirada])
 
   useEffect(() => {
     function aoPressionarTecla(evento: KeyboardEvent) {
@@ -46,6 +95,18 @@ export default function NovaViagemForm({
     window.addEventListener('keydown', aoPressionarTecla)
     return () => window.removeEventListener('keydown', aoPressionarTecla)
   }, [onFechar, salvando])
+
+  function alterarLocacao(valor: string) {
+    setLocacaoId(valor)
+    setAlocacaoId('')
+    setErro('')
+  }
+
+  function alterarInicio(valor: string) {
+    setInicio(valor)
+    setAlocacaoId('')
+    setErro('')
+  }
 
   async function salvar(evento: FormEvent<HTMLFormElement>) {
     evento.preventDefault()
@@ -58,8 +119,12 @@ export default function NovaViagemForm({
     const numeroMassa = massa.trim() ? Number(massa.trim().replace(',', '.')) : null
     const dataInicio = new Date(inicio)
 
-    if (!locacao || locacao.status !== 'ATIVA' || !alocacaoEquipamentoId) {
-      setErro('Selecione uma locação ativa e informe um ID de alocação válido.')
+    if (!locacao || !alocacaoEquipamentoId) {
+      setErro('Selecione uma locação ativa e uma alocação de equipamento válida.')
+      return
+    }
+    if (!alocacoesValidas.some(item => item.id === alocacaoEquipamentoId)) {
+      setErro('A alocação escolhida não é válida para esta locação e horário.')
       return
     }
     if ((litologiaId.trim() && !idLitologia) || (equipamentoCargaId && !idCarga)) {
@@ -95,7 +160,7 @@ export default function NovaViagemForm({
       await criarViagem(token, payload)
       await onCriada()
     } catch (falha) {
-      if (falha instanceof Error && falha.message.includes('Sessão expirada')) {
+      if (falha instanceof Error && (falha.message.includes('Sessão expirada') || falha.message.includes('HTTP 401'))) {
         onSessaoExpirada()
         return
       }
@@ -120,14 +185,21 @@ export default function NovaViagemForm({
         <form onSubmit={salvar}>
           <div className="fc-form-grid">
             <label>Locação ativa *
-              <select value={locacaoId} onChange={evento => setLocacaoId(evento.target.value)} required>
+              <select value={locacaoId} onChange={evento => alterarLocacao(evento.target.value)} required>
                 <option value="">Selecione uma locação</option>
                 {locacoesAtivas.map(item => <option key={item.id} value={item.id}>{item.codigo} (ID {item.id})</option>)}
               </select>
             </label>
-            <label>ID da alocação de equipamento *
-              <input inputMode="numeric" type="number" min="1" step="1" required value={alocacaoId}
-                onChange={evento => setAlocacaoId(evento.target.value)} placeholder="Ex.: 1" />
+            <label>Equipamento alocado *
+              <select value={alocacaoId} onChange={evento => setAlocacaoId(evento.target.value)} required
+                disabled={!locacao || !inicio || carregandoAlocacoes || Boolean(erroAlocacoes)}>
+                <option value="">{carregandoAlocacoes ? 'Carregando alocações...' : !locacao || !inicio ? 'Selecione locação e início primeiro' : 'Selecione uma alocação'}</option>
+                {alocacoesValidas.map(item => {
+                  const equipamento = equipamentos.find(e => e.id === item.equipamentoId)
+                  const nome = equipamento ? `${equipamento.codigo} — ${equipamento.nome}` : `Equipamento ID ${item.equipamentoId}`
+                  return <option key={item.id} value={item.id}>{nome} | {item.funcao} | Alocação #{item.id}</option>
+                })}
+              </select>
             </label>
             <label>Origem (polígono)
               <input value={locacao ? `ID ${locacao.origemPoligonoId}` : 'Selecione a locação'} disabled />
@@ -136,7 +208,7 @@ export default function NovaViagemForm({
               <input value={locacao ? `ID ${locacao.destinoPoligonoId}` : 'Selecione a locação'} disabled />
             </label>
             <label>Início da viagem *
-              <input type="datetime-local" value={inicio} required onChange={evento => setInicio(evento.target.value)} />
+              <input type="datetime-local" value={inicio} required onChange={evento => alterarInicio(evento.target.value)} />
             </label>
             <label>Massa (t) — opcional
               <input inputMode="decimal" placeholder="Ex.: 28,50" value={massa} onChange={evento => setMassa(evento.target.value)} />
@@ -152,11 +224,15 @@ export default function NovaViagemForm({
               </select>
             </label>
           </div>
-          <p className="fc-form-nota">A alocação deve existir e estar válida para a locação e o horário escolhidos. A API verifica as regras operacionais antes de cadastrar.</p>
+          {erroAlocacoes && <p className="fc-form-erro" role="alert">Não foi possível carregar alocações: {erroAlocacoes}</p>}
+          {!carregandoAlocacoes && !erroAlocacoes && locacao && inicio && alocacoesValidas.length === 0 &&
+            <p className="fc-form-nota">Nenhuma alocação cadastrada atende à locação e ao horário escolhidos. Confira as alocações existentes antes de criar a viagem.</p>}
+          <p className="fc-form-nota">A alocação deve estar vinculada à locação e ser válida no início da viagem. O backend confirma as regras antes de cadastrar.</p>
           {erro && <p className="fc-form-erro" role="alert">{erro}</p>}
           <div className="fc-form-acoes">
             <button type="button" className="fc-form-cancelar" onClick={onFechar} disabled={salvando}>Cancelar</button>
-            <button type="submit" className="fc-nova-viagem-botao" disabled={salvando || locacoesAtivas.length === 0}>
+            <button type="submit" className="fc-nova-viagem-botao"
+              disabled={salvando || locacoesAtivas.length === 0 || carregandoAlocacoes || Boolean(erroAlocacoes) || !alocacaoId}>
               {salvando ? 'Salvando...' : 'Salvar viagem'}
             </button>
           </div>
