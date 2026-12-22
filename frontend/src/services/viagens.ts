@@ -59,10 +59,12 @@ export async function criarViagem(
   }
 
   if (!resposta.ok) {
-    throw new Error(
-      `Erro ao criar viagem: HTTP ${resposta.status}`
-    )
-  }
+  const detalhes = await resposta.text()
+
+  throw new Error(
+    `Erro ao criar viagem (HTTP ${resposta.status}): ${detalhes}`
+  )
+}
 
   return (await resposta.json()) as ViagemApi
 }
