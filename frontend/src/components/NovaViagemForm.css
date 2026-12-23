@@ -1,0 +1,21 @@
+/* Interface de criação de viagem - isolada do restante do painel */
+.fc-viagens-acoes { display: flex; justify-content: flex-end; margin: 0 0 18px; }
+.fc-nova-viagem-botao { background: #142c49; color: #fff; border: 0; padding: 12px 18px; border-radius: 9px; font: inherit; font-weight: 600; cursor: pointer; }
+.fc-nova-viagem-botao:hover { background: #214a72; }
+.fc-nova-viagem-botao:disabled { opacity: .55; cursor: not-allowed; }
+.fc-modal-overlay { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; background: rgba(6, 18, 33, .68); padding: 16px; }
+.fc-modal { background: #fff; color: #172235; width: min(100%, 760px); max-height: 90vh; overflow-y: auto; border-radius: 16px; box-shadow: 0 25px 65px rgba(0,0,0,.24); padding: 26px; }
+.fc-modal-cabecalho { display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 22px; }
+.fc-modal-cabecalho h3 { margin: 0 0 4px; font-size: 23px; }
+.fc-modal-cabecalho p { margin: 0; color: #64748b; font-size: 13px; }
+.fc-modal-fechar { border: none; background: transparent; color: #64748b; font-size: 28px; cursor: pointer; line-height: 1; }
+.fc-form-grid { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 17px; }
+.fc-form-grid label { display: flex; flex-direction: column; gap: 7px; color: #40546c; font-size: 13px; font-weight: 600; }
+.fc-form-grid input, .fc-form-grid select { box-sizing: border-box; width: 100%; min-width: 0; padding: 11px 12px; font: inherit; font-size: 14px; border: 1px solid #cbd5e1; border-radius: 8px; color: #172235; background: #fff; }
+.fc-form-grid input:disabled { background: #f1f5f9; color: #64748b; }
+.fc-form-grid :focus-visible { outline: 2px solid #3b82f6; outline-offset: 1px; }
+.fc-form-nota { margin: 20px 0 8px; font-size: 13px; line-height: 1.5; color: #64748b; }
+.fc-form-erro { padding: 12px; background: #fef2f2; color: #991b1b; border: 1px solid #fecaca; border-radius: 8px; font-size: 13px; }
+.fc-form-acoes { display: flex; gap: 10px; justify-content: flex-end; margin-top: 22px; }
+.fc-form-cancelar { padding: 11px 17px; border: 1px solid #cbd5e1; background: white; border-radius: 9px; cursor: pointer; }
+@media (max-width: 620px) { .fc-form-grid { grid-template-columns: 1fr; } .fc-modal { padding: 18px; } }
