@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState, type FormEvent } from 'react'
 import type { LocacaoApi } from '../services/locacoes'
 import type { EquipamentoApi } from '../services/equipamentos'
 import { criarViagem, type CriarViagemRequest } from '../services/viagens'
+import { buscarLitologias, type LitologiaApi } from '../services/litologias'
 import {
   buscarAlocacoesEquipamentos,
   filtrarAlocacoesValidas,
@@ -47,6 +48,9 @@ export default function NovaViagemForm({
   const [alocacoes, setAlocacoes] = useState<AlocacaoEquipamentoApi[]>([])
   const [carregandoAlocacoes, setCarregandoAlocacoes] = useState(true)
   const [erroAlocacoes, setErroAlocacoes] = useState('')
+  const [litologias, setLitologias] = useState<LitologiaApi[]>([])
+  const [carregandoLitologias, setCarregandoLitologias] = useState(true)
+  const [erroLitologias, setErroLitologias] = useState('')
 
   const locacoesAtivas = useMemo(
     () => locacoes.filter(item => item.status === 'ATIVA'),
@@ -54,6 +58,7 @@ export default function NovaViagemForm({
   )
   const locacao = locacoesAtivas.find(item => item.id === Number(locacaoId))
   const equipamentosCarga = equipamentos.filter(item => item.status === 'ATIVO' && !item.bloqueado)
+  const litologiasDisponiveis = litologias.filter(item => item.ativo && item.minaId === locacao?.minaId)
 
   const alocacoesValidas = useMemo(() => {
     const idLocacao = numeroId(locacaoId)
@@ -89,6 +94,31 @@ export default function NovaViagemForm({
   }, [token, onSessaoExpirada])
 
   useEffect(() => {
+    let ativo = true
+    async function carregarLitologias() {
+      try {
+        const dados = await buscarLitologias(token)
+        if (ativo) {
+          setLitologias(dados)
+          setErroLitologias('')
+        }
+      } catch (falha) {
+        if (!ativo) return
+        const mensagem = falha instanceof Error ? falha.message : 'Falha ao consultar litologias.'
+        if (mensagem.includes('HTTP 401') || mensagem.includes('Sessão expirada')) {
+          onSessaoExpirada()
+          return
+        }
+        setErroLitologias(mensagem)
+      } finally {
+        if (ativo) setCarregandoLitologias(false)
+      }
+    }
+    void carregarLitologias()
+    return () => { ativo = false }
+  }, [token, onSessaoExpirada])
+
+  useEffect(() => {
     function aoPressionarTecla(evento: KeyboardEvent) {
       if (evento.key === 'Escape' && !salvando) onFechar()
     }
@@ -99,6 +129,7 @@ export default function NovaViagemForm({
   function alterarLocacao(valor: string) {
     setLocacaoId(valor)
     setAlocacaoId('')
+    setLitologiaId('')
     setErro('')
   }
 
@@ -125,6 +156,14 @@ export default function NovaViagemForm({
     }
     if (!alocacoesValidas.some(item => item.id === alocacaoEquipamentoId)) {
       setErro('A alocação escolhida não é válida para esta locação e horário.')
+      return
+    }
+    if (idLitologia !== null && !litologiasDisponiveis.some(item => item.id === idLitologia)) {
+      setErro('A litologia selecionada não está ativa ou não pertence à mina desta locação.')
+      return
+    }
+    if (litologiaId.trim() && (carregandoLitologias || erroLitologias)) {
+      setErro('Não foi possível validar a litologia. Tente novamente.')
       return
     }
     if ((litologiaId.trim() && !idLitologia) || (equipamentoCargaId && !idCarga)) {
@@ -213,9 +252,16 @@ export default function NovaViagemForm({
             <label>Massa (t) — opcional
               <input inputMode="decimal" placeholder="Ex.: 28,50" value={massa} onChange={evento => setMassa(evento.target.value)} />
             </label>
-            <label>Litologia ID — opcional
-              <input inputMode="numeric" type="number" min="1" step="1" value={litologiaId}
-                onChange={evento => setLitologiaId(evento.target.value)} placeholder="Deixe em branco se não aplicável" />
+            <label>Litologia — opcional
+              <select value={litologiaId} onChange={evento => setLitologiaId(evento.target.value)}
+                disabled={!locacao || carregandoLitologias || Boolean(erroLitologias)}>
+                <option value="">{carregandoLitologias ? 'Carregando litologias...' : 'Não informada'}</option>
+                {litologiasDisponiveis.map(item => (
+                  <option key={item.id} value={item.id}>
+                    {item.nome}{item.tipo ? ` — ${item.tipo}` : ''}
+                  </option>
+                ))}
+              </select>
             </label>
             <label>Equipamento de carga — opcional
               <select value={equipamentoCargaId} onChange={evento => setEquipamentoCargaId(evento.target.value)}>
@@ -225,6 +271,7 @@ export default function NovaViagemForm({
             </label>
           </div>
           {erroAlocacoes && <p className="fc-form-erro" role="alert">Não foi possível carregar alocações: {erroAlocacoes}</p>}
+          {erroLitologias && <p className="fc-form-erro" role="alert">Não foi possível carregar litologias: {erroLitologias}. O cadastro pode continuar sem informar litologia.</p>}
           {!carregandoAlocacoes && !erroAlocacoes && locacao && inicio && alocacoesValidas.length === 0 &&
             <p className="fc-form-nota">Nenhuma alocação cadastrada atende à locação e ao horário escolhidos. Confira as alocações existentes antes de criar a viagem.</p>}
           <p className="fc-form-nota">A alocação deve estar vinculada à locação e ser válida no início da viagem. O backend confirma as regras antes de cadastrar.</p>
