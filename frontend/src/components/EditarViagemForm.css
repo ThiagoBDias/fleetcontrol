@@ -1,0 +1,13 @@
+.fc-editar-overlay{position:fixed;inset:0;background:rgba(12,20,34,.7);z-index:1000;display:flex;align-items:center;justify-content:center;padding:20px}
+.fc-editar-modal{width:min(100%,560px);max-height:90vh;overflow:auto;background:#fff;color:#172235;border-radius:16px;box-shadow:0 24px 70px rgba(0,0,0,.3)}
+.fc-editar-topo{display:flex;align-items:start;justify-content:space-between;gap:12px;padding:22px 24px;border-bottom:1px solid #e5eaf1}
+.fc-editar-topo h3{margin:0 0 6px;font-size:1.25rem}.fc-editar-topo p{margin:0;color:#657284;font-size:.9rem}
+.fc-editar-topo button{font-size:1.6rem;background:transparent;border:0;cursor:pointer;color:#64748b}
+.fc-editar-campos{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:16px;padding:24px}
+.fc-editar-campos label{display:flex;flex-direction:column;gap:7px;font-weight:600;font-size:.9rem}
+.fc-editar-campos input,.fc-editar-campos select{width:100%;padding:11px;border:1px solid #cad5e0;border-radius:8px;background:#fff;color:#172235;font:inherit;box-sizing:border-box}
+.fc-editar-erro{margin:0 24px 12px;padding:11px;border-radius:8px;color:#991b1b;background:#fef2f2;font-size:.9rem;overflow-wrap:anywhere}
+.fc-editar-nota{margin:0 24px 18px;color:#64748b;font-size:.85rem}
+.fc-editar-acoes{padding:16px 24px;display:flex;justify-content:flex-end;gap:12px;border-top:1px solid #e5eaf1}
+.fc-editar-acoes button{padding:10px 16px;border-radius:8px;border:1px solid #cbd5e1;cursor:pointer;font-weight:600;background:white}
+.fc-editar-acoes button[type=submit]{background:#1766c2;border-color:#1766c2;color:white}.fc-editar-acoes button:disabled{opacity:.5;cursor:not-allowed}

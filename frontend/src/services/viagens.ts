@@ -1,4 +1,3 @@
-
 import { consultarApi } from './api'
 
 export type ViagemApi = {
@@ -17,14 +16,10 @@ export type ViagemApi = {
   criadoEm: string
 }
 
-// Consulta as viagens existentes
-export async function buscarViagens(
-  token: string
-): Promise<ViagemApi[]> {
+export async function buscarViagens(token: string): Promise<ViagemApi[]> {
   return consultarApi<ViagemApi>('/api/viagens', token)
 }
 
-// Dados necessários para criar uma viagem
 export type CriarViagemRequest = {
   locacaoId: number
   alocacaoEquipamentoId: number
@@ -36,35 +31,37 @@ export type CriarViagemRequest = {
   inicio: string
 }
 
-// Cria uma viagem utilizando a API autenticada
-export async function criarViagem(
-  token: string,
-  dados: CriarViagemRequest
-): Promise<ViagemApi> {
-  const resposta = await fetch('/api/viagens', {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      Authorization: `Bearer ${token}`,
-    },
-    body: JSON.stringify(dados),
-  })
-
-  if (resposta.status === 401) {
-    throw new Error('Sessão expirada. Faça login novamente.')
-  }
-
-  if (resposta.status === 403) {
-    throw new Error('Sem permissão para criar viagens.')
-  }
-
-  if (!resposta.ok) {
-  const detalhes = await resposta.text()
-
-  throw new Error(
-    `Erro ao criar viagem (HTTP ${resposta.status}): ${detalhes}`
-  )
+async function tratarFalha(resposta: Response): Promise<never> {
+  if (resposta.status === 401) throw new Error('Sessão expirada. Faça login novamente.')
+  if (resposta.status === 403) throw new Error('Sem permissão para realizar esta operação.')
+  const texto = await resposta.text()
+  let mensagem = `HTTP ${resposta.status}`
+  try {
+    const dados = JSON.parse(texto) as { detail?: string; title?: string; message?: string; errors?: Record<string, string[]> }
+    mensagem = dados.detail || dados.message || dados.title || mensagem
+    if (dados.errors) mensagem += ': ' + Object.values(dados.errors).flat().join(' ')
+  } catch { if (texto) mensagem += ': ' + texto.slice(0, 300) }
+  throw new Error(mensagem)
 }
 
+export async function criarViagem(token: string, dados: CriarViagemRequest): Promise<ViagemApi> {
+  const resposta = await fetch('/api/viagens', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    body: JSON.stringify(dados),
+  })
+  if (!resposta.ok) return tratarFalha(resposta)
+  return (await resposta.json()) as ViagemApi
+}
+
+export type EditarViagemRequest = { massa: number | null; litologiaId: number | null }
+
+export async function editarViagem(token: string, id: number, dados: EditarViagemRequest): Promise<ViagemApi> {
+  const resposta = await fetch(`/api/viagens/${id}`, {
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+    body: JSON.stringify(dados),
+  })
+  if (!resposta.ok) return tratarFalha(resposta)
   return (await resposta.json()) as ViagemApi
 }
