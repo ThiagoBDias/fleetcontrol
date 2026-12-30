@@ -15,4 +15,7 @@ public interface IViagemService
     Task<ViagemResponse> FinalizarAsync(
         long id,
         DateTime fim);
+    Task<ViagemResponse> EditarAsync(
+    long id,
+    EditarViagemRequest request);
 }

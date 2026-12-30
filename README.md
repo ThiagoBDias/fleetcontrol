@@ -2,7 +2,7 @@
 
 ## Demonstração do sistema
 
-![Dashboard operacional do FleetControl](docs/images/dashboard.png)
+![Dashboard operacional do FleetControl](docs/Images/dashboard.png)
 
 [Acessar demonstração online](https://thiagobdias.github.io/fleetcontrol/)
 

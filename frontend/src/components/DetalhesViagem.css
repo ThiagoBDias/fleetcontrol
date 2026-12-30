@@ -1,0 +1,23 @@
+.fc-detalhes-acao { border: 1px solid #3975b8; color: #b5d8ff; background: transparent; border-radius: 8px; padding: 7px 12px; font: inherit; cursor: pointer; }
+.fc-detalhes-acao:hover { background: rgba(57,117,184,.18); }
+.fc-detalhes-overlay { position: fixed; inset: 0; z-index: 1000; display: flex; align-items: center; justify-content: center; padding: 18px; background: rgba(5,13,28,.78); }
+.fc-detalhes-modal { width: min(780px,100%); max-height: 92vh; display: flex; flex-direction: column; overflow: hidden; color: #eaf0f8; background: #111e30; border: 1px solid #304358; border-radius: 16px; box-shadow: 0 20px 60px #0007; }
+.fc-detalhes-topo { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; padding: 22px 24px; border-bottom: 1px solid #304358; }
+.fc-detalhes-topo h3 { margin: 0; font-size: 1.2rem; }
+.fc-detalhes-topo p { margin: 5px 0 0; color: #9db0c6; font-size: .9rem; }
+.fc-detalhes-fechar { border: 0; background: transparent; color: #dce6f1; cursor: pointer; font-size: 1.8rem; line-height: 1; }
+.fc-detalhes-conteudo { padding: 22px 24px; overflow-y: auto; }
+.fc-detalhes-conteudo h4 { margin: 20px 0 14px; font-size: 1rem; border-bottom: 1px solid #304358; padding-bottom: 8px; }
+.fc-detalhes-conteudo h4:first-of-type { margin-top: 8px; }
+.fc-detalhes-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 22px; }
+.fc-detalhes-campo { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
+.fc-detalhes-campo span { font-size: .78rem; color: #9db0c6; }
+.fc-detalhes-campo strong { font-size: .93rem; font-weight: 550; overflow-wrap: anywhere; }
+.fc-detalhes-status { display: flex; justify-content: flex-end; }
+.fc-detalhes-selo { border: 1px solid #2d759d; color: #a8dffc; border-radius: 999px; padding: 5px 11px; font-size: .75rem; font-weight: 700; }
+.fc-detalhes-nota { color: #9db0c6; font-size: .82rem; margin: 22px 0 0; }
+.fc-detalhes-mensagem, .fc-detalhes-erro { padding: 22px 24px; margin: 0; }
+.fc-detalhes-erro { color: #ffbdc3; }
+.fc-detalhes-rodape { padding: 14px 24px; border-top: 1px solid #304358; display: flex; justify-content: flex-end; }
+.fc-detalhes-rodape button { border: 1px solid #4b6076; background: #20334c; color: #f1f6fc; border-radius: 8px; padding: 9px 18px; cursor: pointer; font: inherit; }
+@media (max-width: 560px) { .fc-detalhes-grid { grid-template-columns: 1fr; } .fc-detalhes-topo, .fc-detalhes-conteudo, .fc-detalhes-rodape { padding-left: 16px; padding-right: 16px; } }

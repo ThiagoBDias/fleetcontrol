@@ -7,6 +7,8 @@ import MapaOperacional from './components/MapaOperacional'
 import { buscarEquipamentos, type EquipamentoApi } from './services/equipamentos'
 import { buscarLocacoes, type LocacaoApi } from './services/locacoes'
 import { buscarViagens, type ViagemApi } from './services/viagens'
+import NovaViagemForm from './components/NovaViagemForm'
+import DetalhesViagem from './components/DetalhesViagem'
 
 type Pagina = 'Visão geral' | 'Equipamentos' | 'Locações' | 'Viagens'
 const paginas: Pagina[] = ['Visão geral', 'Equipamentos', 'Locações', 'Viagens']
@@ -33,6 +35,8 @@ function Painel({ token, onLogout }: { token: string; onLogout: () => void }) {
   const [viagens, setViagens] = useState<ViagemApi[]>([])
   const [carregandoViagens, setCarregandoViagens] = useState(true)
   const [erroViagens, setErroViagens] = useState<string | null>(null)
+  const [formNovaViagemAberto, setFormNovaViagemAberto] = useState(false)
+  const [viagemDetalhesId, setViagemDetalhesId] = useState<number | null>(null)
 
   useEffect(() => {
     let ativo = true
@@ -119,6 +123,8 @@ function Painel({ token, onLogout }: { token: string; onLogout: () => void }) {
     setPagina(novaPagina)
     setBusca('')
     setFiltroStatus('TODOS')
+    setFormNovaViagemAberto(false)
+    setViagemDetalhesId(null)
   }
 
   const resumo = [
@@ -219,6 +225,13 @@ function Painel({ token, onLogout }: { token: string; onLogout: () => void }) {
           </>
         ) : (
           <>
+            {pagina === 'Viagens' && (
+              <div className="fc-viagens-acoes">
+                <button type="button" className="fc-nova-viagem-botao" onClick={() => setFormNovaViagemAberto(true)}>
+                  + Nova viagem
+                </button>
+              </div>
+            )}
             <div className="filtros">
               <input type="search" value={busca} onChange={e => setBusca(e.target.value)} className="campo-busca"
                 placeholder={`Buscar ${pagina.toLocaleLowerCase('pt-BR')}...`} aria-label={`Buscar ${pagina.toLocaleLowerCase('pt-BR')}`} />
@@ -245,16 +258,55 @@ function Painel({ token, onLogout }: { token: string; onLogout: () => void }) {
                 <table className="tabela"><thead><tr>
                   {pagina === 'Equipamentos' ? <><th>Código</th><th>Equipamento</th><th>Modelo ID</th><th>Mina ID</th><th>Status</th></> :
                     pagina === 'Locações' ? <><th>Código</th><th>Mina ID</th><th>Origem (polígono ID)</th><th>Destino (polígono ID)</th><th>Início</th><th>Status</th></> :
-                      <><th>ID</th><th>Código</th><th>Locação ID</th><th>Origem / Destino (IDs)</th><th>Massa (t)</th><th>Status</th></>}
+                      <><th>ID</th><th>Código</th><th>Locação ID</th><th>Origem / Destino (IDs)</th><th>Massa (t)</th><th>Status</th><th>Ações</th></>}
                 </tr></thead><tbody>
-                    {registros.length === 0 ? <tr><td className="sem-resultados" colSpan={pagina === 'Equipamentos' ? 5 : 6}>Nenhum registro encontrado. Ajuste a busca ou o filtro.</td></tr> :
+                    {registros.length === 0 ? <tr><td className="sem-resultados" colSpan={pagina === 'Equipamentos' ? 5 : pagina === 'Viagens' ? 7 : 6}>Nenhum registro encontrado. Ajuste a busca ou o filtro.</td></tr> :
                       pagina === 'Equipamentos' ? (registros as EquipamentoApi[]).map(e => <tr key={e.id}><td className="destaque-celula">{e.codigo}</td><td>{e.nome}</td><td>{e.modeloId}</td><td>{e.minaId}</td><td><StatusTag valor={e.bloqueado ? 'BLOQUEADO' : e.status} /></td></tr>) :
                         pagina === 'Locações' ? (registros as LocacaoApi[]).map(l => <tr key={l.id}><td className="destaque-celula">{l.codigo}</td><td>{l.minaId}</td><td>{l.origemPoligonoId}</td><td>{l.destinoPoligonoId}</td><td>{new Date(l.inicio).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' })}</td><td><StatusTag valor={l.status} /></td></tr>) :
-                          (registros as ViagemApi[]).map(v => <tr key={v.id}><td className="destaque-celula">{v.id}</td><td title={v.codigo}>{v.codigo}</td><td>{v.locacaoId}</td><td>{v.origemPoligonoId} → {v.destinoPoligonoId}</td><td>{v.massa == null ? '—' : v.massa.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</td><td><StatusTag valor={v.status} /></td></tr>)}
+                          (registros as ViagemApi[]).map(v => <tr key={v.id}><td className="destaque-celula">{v.id}</td><td title={v.codigo}>{v.codigo}</td><td>{v.locacaoId}</td><td>{v.origemPoligonoId} → {v.destinoPoligonoId}</td><td>{v.massa == null ? '—' : v.massa.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</td><td><StatusTag valor={v.status} /></td><td><button type="button" className="fc-detalhes-acao" onClick={() => setViagemDetalhesId(v.id)} aria-label={`Detalhes da viagem ${v.id}`}>Detalhes</button></td></tr>)}
                   </tbody></table>
               </div>
             )}
           </>
+        )}
+        {pagina === 'Viagens' && viagemDetalhesId !== null && (
+          <DetalhesViagem
+            id={viagemDetalhesId}
+            token={token}
+            locacoes={locacoesApi}
+            equipamentos={equipamentos}
+            onFechar={() => setViagemDetalhesId(null)}
+            onSessaoExpirada={onLogout}
+          />
+        )}
+        {pagina === 'Viagens' && formNovaViagemAberto && (
+          <NovaViagemForm
+            token={token}
+            locacoes={locacoesApi}
+            equipamentos={equipamentos}
+            onFechar={() => setFormNovaViagemAberto(false)}
+            onSessaoExpirada={onLogout}
+            onCriada={async () => {
+              setCarregandoViagens(true)
+              setErroViagens(null)
+              try {
+                const atualizadas = await buscarViagens(token)
+                setViagens(atualizadas)
+                setBusca('')
+                setFiltroStatus('TODOS')
+                setFormNovaViagemAberto(false)
+              } catch (erro) {
+                if (erro instanceof ApiUnauthorizedError) {
+                  onLogout()
+                  return
+                }
+                setErroViagens(erro instanceof Error ? erro.message : 'Falha ao atualizar viagens.')
+                setFormNovaViagemAberto(false)
+              } finally {
+                setCarregandoViagens(false)
+              }
+            }}
+          />
         )}
         <p className="aviso">Ambiente de desenvolvimento — equipamentos, locações e viagens consultados na API local; mapa demonstrativo com posições fictícias.</p>
       </main>

@@ -266,4 +266,60 @@ public class ViagemService : IViagemService
             CriadoEm = viagem.CriadoEm
         };
     }
+
+
+public async Task<ViagemResponse> EditarAsync(
+    long id,
+    EditarViagemRequest request)
+{
+    var viagem = await _context.Viagens
+        .Include(v => v.Locacao)
+        .FirstOrDefaultAsync(v => v.Id == id);
+
+    if (viagem is null)
+        throw new BusinessRuleException(
+            "Viagem não encontrada.");
+
+    if (viagem.Status != "EM_ANDAMENTO")
+        throw new BusinessRuleException(
+            "Somente viagens em andamento podem ser editadas.");
+
+    var agora = DateTime.UtcNow;
+
+    if (viagem.CriadoEm > agora ||
+        agora - viagem.CriadoEm >= TimeSpan.FromHours(24))
+        throw new BusinessRuleException(
+            "O prazo de 24 horas para edição foi encerrado.");
+
+    if (request.Massa.HasValue)
+    {
+        if (request.Massa.Value < 0 ||
+            request.Massa.Value > 999999999m ||
+            decimal.Round(request.Massa.Value, 2) != request.Massa.Value)
+            throw new BusinessRuleException(
+                "Massa inválida. Utilize até duas casas decimais.");
+    }
+
+    if (request.LitologiaId.HasValue)
+    {
+        var litologiaValida = await _context.Litologias
+            .AnyAsync(l =>
+                l.Id == request.LitologiaId.Value &&
+                l.MinaId == viagem.Locacao.MinaId &&
+                l.Ativo);
+
+        if (!litologiaValida)
+            throw new BusinessRuleException(
+                "Litologia inválida ou inativa para esta mina.");
+    }
+
+    viagem.Massa = request.Massa;
+    viagem.LitologiaId = request.LitologiaId;
+
+    await _context.SaveChangesAsync();
+
+    return (await BuscarPorIdAsync(id))!;
+}
+
+
 }

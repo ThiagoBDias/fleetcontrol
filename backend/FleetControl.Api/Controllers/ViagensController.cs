@@ -59,5 +59,15 @@ public async Task<ActionResult<ViagemResponse>> FinalizarViagem(
 }
 
 
+[HttpPatch("{id:long}")]
+public async Task<ActionResult<ViagemResponse>> EditarViagem(
+    long id,
+    [FromBody] EditarViagemRequest request)
+{
+    var viagem = await _service.EditarAsync(id, request);
+    return Ok(viagem);
+}
+
+
 
 }
