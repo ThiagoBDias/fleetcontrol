@@ -2,6 +2,7 @@
 using FleetControl.Api.Application.DTOs.Viagens;
 using FleetControl.Api.Application.Interfaces;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Authorization;
 
 namespace FleetControl.Api.Controllers;
 
@@ -67,6 +68,19 @@ public async Task<ActionResult<ViagemResponse>> EditarViagem(
     var viagem = await _service.EditarAsync(id, request);
     return Ok(viagem);
 }
+
+
+[Authorize(Roles = "Admin")]
+[HttpPatch("{id:long}/cancelar")]
+public async Task<ActionResult<ViagemResponse>> CancelarViagem(
+    long id,
+    [FromBody] CancelarViagemRequest request)
+{
+    var viagem = await _service.CancelarAsync(id, request);
+
+    return Ok(viagem);
+}
+
 
 
 

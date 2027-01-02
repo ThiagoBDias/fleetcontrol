@@ -370,5 +370,86 @@ if (houveAlteracao)
 return (await BuscarPorIdAsync(id))!;
 }
 
+public async Task<ViagemResponse> CancelarAsync(
+    long id,
+    CancelarViagemRequest request)
+{
+    if (request is null ||
+        string.IsNullOrWhiteSpace(request.Justificativa))
+    {
+        throw new BusinessRuleException(
+            "A justificativa do cancelamento é obrigatória.");
+    }
+
+    var justificativa = request.Justificativa.Trim();
+
+    if (justificativa.Length < 10 ||
+        justificativa.Length > 1000)
+    {
+        throw new BusinessRuleException(
+            "A justificativa deve ter entre 10 e 1000 caracteres.");
+    }
+
+    var usuarioAtual = _httpContextAccessor.HttpContext?.User;
+
+    if (usuarioAtual?.IsInRole("Admin") != true)
+    {
+        throw new BusinessRuleException(
+            "Somente administradores podem cancelar viagens.");
+    }
+
+    var usuario = usuarioAtual.FindFirstValue(
+        ClaimTypes.NameIdentifier);
+
+    if (string.IsNullOrWhiteSpace(usuario))
+    {
+        throw new BusinessRuleException(
+            "Não foi possível identificar o administrador.");
+    }
+
+    var viagem = await _context.Viagens
+        .FirstOrDefaultAsync(v => v.Id == id);
+
+    if (viagem is null)
+    {
+        throw new BusinessRuleException(
+            "Viagem não encontrada.");
+    }
+
+    if (viagem.Status != "EM_ANDAMENTO")
+    {
+        throw new BusinessRuleException(
+            "Somente viagens em andamento podem ser canceladas.");
+    }
+
+    var statusAnterior = viagem.Status;
+
+    viagem.Status = "CANCELADA";
+
+    var auditoria = new AuditoriaViagem
+    {
+        ViagemId = viagem.Id,
+        Acao = "CANCELAMENTO",
+        Usuario = usuario,
+        Justificativa = justificativa,
+
+        DadosAnteriores =
+            System.Text.Json.JsonSerializer.Serialize(
+                new { Status = statusAnterior }),
+
+        DadosNovos =
+            System.Text.Json.JsonSerializer.Serialize(
+                new { Status = viagem.Status }),
+
+        CriadoEm = DateTime.UtcNow
+    };
+
+    _context.AuditoriasViagem.Add(auditoria);
+
+    await _context.SaveChangesAsync();
+
+    return (await BuscarPorIdAsync(id))!;
+}
+
 
 }

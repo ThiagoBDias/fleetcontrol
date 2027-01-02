@@ -18,4 +18,8 @@ public interface IViagemService
     Task<ViagemResponse> EditarAsync(
     long id,
     EditarViagemRequest request);
+
+    Task<ViagemResponse> CancelarAsync(
+    long id,
+    CancelarViagemRequest request);
 }
