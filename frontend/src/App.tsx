@@ -9,6 +9,7 @@ import { buscarLocacoes, type LocacaoApi } from './services/locacoes'
 import { buscarViagens, type ViagemApi } from './services/viagens'
 import NovaViagemForm from './components/NovaViagemForm'
 import DetalhesViagem from './components/DetalhesViagem'
+import EditarViagemForm from './components/EditarViagemForm'
 
 type Pagina = 'Visão geral' | 'Equipamentos' | 'Locações' | 'Viagens'
 const paginas: Pagina[] = ['Visão geral', 'Equipamentos', 'Locações', 'Viagens']
@@ -37,6 +38,7 @@ function Painel({ token, onLogout }: { token: string; onLogout: () => void }) {
   const [erroViagens, setErroViagens] = useState<string | null>(null)
   const [formNovaViagemAberto, setFormNovaViagemAberto] = useState(false)
   const [viagemDetalhesId, setViagemDetalhesId] = useState<number | null>(null)
+  const [viagemEditar, setViagemEditar] = useState<ViagemApi | null>(null)
 
   useEffect(() => {
     let ativo = true
@@ -125,6 +127,7 @@ function Painel({ token, onLogout }: { token: string; onLogout: () => void }) {
     setFiltroStatus('TODOS')
     setFormNovaViagemAberto(false)
     setViagemDetalhesId(null)
+    setViagemEditar(null)
   }
 
   const resumo = [
@@ -263,7 +266,7 @@ function Painel({ token, onLogout }: { token: string; onLogout: () => void }) {
                     {registros.length === 0 ? <tr><td className="sem-resultados" colSpan={pagina === 'Equipamentos' ? 5 : pagina === 'Viagens' ? 7 : 6}>Nenhum registro encontrado. Ajuste a busca ou o filtro.</td></tr> :
                       pagina === 'Equipamentos' ? (registros as EquipamentoApi[]).map(e => <tr key={e.id}><td className="destaque-celula">{e.codigo}</td><td>{e.nome}</td><td>{e.modeloId}</td><td>{e.minaId}</td><td><StatusTag valor={e.bloqueado ? 'BLOQUEADO' : e.status} /></td></tr>) :
                         pagina === 'Locações' ? (registros as LocacaoApi[]).map(l => <tr key={l.id}><td className="destaque-celula">{l.codigo}</td><td>{l.minaId}</td><td>{l.origemPoligonoId}</td><td>{l.destinoPoligonoId}</td><td>{new Date(l.inicio).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' })}</td><td><StatusTag valor={l.status} /></td></tr>) :
-                          (registros as ViagemApi[]).map(v => <tr key={v.id}><td className="destaque-celula">{v.id}</td><td title={v.codigo}>{v.codigo}</td><td>{v.locacaoId}</td><td>{v.origemPoligonoId} → {v.destinoPoligonoId}</td><td>{v.massa == null ? '—' : v.massa.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</td><td><StatusTag valor={v.status} /></td><td><button type="button" className="fc-detalhes-acao" onClick={() => setViagemDetalhesId(v.id)} aria-label={`Detalhes da viagem ${v.id}`}>Detalhes</button></td></tr>)}
+                          (registros as ViagemApi[]).map(v => <tr key={v.id}><td className="destaque-celula">{v.id}</td><td title={v.codigo}>{v.codigo}</td><td>{v.locacaoId}</td><td>{v.origemPoligonoId} → {v.destinoPoligonoId}</td><td>{v.massa == null ? '—' : v.massa.toLocaleString('pt-BR', { minimumFractionDigits: 2 })}</td><td><StatusTag valor={v.status} /></td><td><button type="button" className="fc-detalhes-acao" onClick={() => setViagemDetalhesId(v.id)} aria-label={`Detalhes da viagem ${v.id}`}>Detalhes</button><button type="button" className="fc-detalhes-acao" style={{ marginLeft: 8 }} disabled={v.status !== 'EM_ANDAMENTO' || !Number.isFinite(new Date(v.criadoEm).getTime()) || new Date(v.criadoEm).getTime() > Date.now() || Date.now() >= new Date(v.criadoEm).getTime() + 86400000} title={v.status !== 'EM_ANDAMENTO' ? 'Viagem não está em andamento' : 'Edição disponível somente até 24 horas após o cadastro'} onClick={() => setViagemEditar(v)} aria-label={`Editar viagem ${v.id}`}>Editar</button></td></tr>)}
                   </tbody></table>
               </div>
             )}
@@ -277,6 +280,19 @@ function Painel({ token, onLogout }: { token: string; onLogout: () => void }) {
             equipamentos={equipamentos}
             onFechar={() => setViagemDetalhesId(null)}
             onSessaoExpirada={onLogout}
+          />
+        )}
+        {pagina === 'Viagens' && viagemEditar !== null && (
+          <EditarViagemForm
+            viagem={viagemEditar}
+            token={token}
+            locacoes={locacoesApi}
+            onFechar={() => setViagemEditar(null)}
+            onSessaoExpirada={onLogout}
+            onSalva={atualizada => {
+              setViagens(anteriores => anteriores.map(v => v.id === atualizada.id ? atualizada : v))
+              setViagemEditar(null)
+            }}
           />
         )}
         {pagina === 'Viagens' && formNovaViagemAberto && (
