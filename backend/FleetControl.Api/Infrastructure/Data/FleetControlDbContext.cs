@@ -32,6 +32,7 @@ public class FleetControlDbContext : DbContext
     // Transporte
     public DbSet<Viagem> Viagens => Set<Viagem>();
     public DbSet<EventoViagem> EventosViagem => Set<EventoViagem>();
+    public DbSet<AuditoriaViagem> AuditoriasViagem => Set<AuditoriaViagem>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
@@ -41,3 +42,4 @@ public class FleetControlDbContext : DbContext
             typeof(FleetControlDbContext).Assembly);
     }
 }
+

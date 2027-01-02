@@ -4,17 +4,22 @@ using FleetControl.Api.Application.Interfaces;
 using FleetControl.Api.Domain.Entities;
 using FleetControl.Api.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
+using System.Security.Claims;
 
 namespace FleetControl.Api.Application.Services;
 
 public class ViagemService : IViagemService
-{
-    private readonly FleetControlDbContext _context;
 
-    public ViagemService(FleetControlDbContext context)
-    {
-        _context = context;
-    }
+{private readonly FleetControlDbContext _context;
+private readonly IHttpContextAccessor _httpContextAccessor;
+
+public ViagemService(
+    FleetControlDbContext context,
+    IHttpContextAccessor httpContextAccessor)
+{
+    _context = context;
+    _httpContextAccessor = httpContextAccessor;
+}
 
     public async Task<IEnumerable<ViagemResponse>> ListarAsync()
     {
@@ -170,10 +175,12 @@ public class ViagemService : IViagemService
             Fim = null,
             Status = "EM_ANDAMENTO",
             CriadoEm = DateTime.UtcNow
+            
         };
 
         _context.Viagens.Add(viagem);
         await _context.SaveChangesAsync();
+        
 
         return new ViagemResponse
         {
@@ -313,12 +320,54 @@ public async Task<ViagemResponse> EditarAsync(
                 "Litologia inválida ou inativa para esta mina.");
     }
 
+
+var massaAnterior = viagem.Massa;
+var litologiaAnterior = viagem.LitologiaId;
+
+var houveAlteracao =
+    massaAnterior != request.Massa ||
+    litologiaAnterior != request.LitologiaId;
+
+if (houveAlteracao)
+{
+    var usuario = _httpContextAccessor.HttpContext?
+        .User.FindFirstValue(ClaimTypes.NameIdentifier);
+
+    if (string.IsNullOrWhiteSpace(usuario))
+        throw new BusinessRuleException(
+            "Não foi possível identificar o usuário autenticado.");
+
+    var auditoria = new AuditoriaViagem
+    {
+        ViagemId = viagem.Id,
+        Acao = "EDICAO",
+        Usuario = usuario,
+
+        DadosAnteriores = System.Text.Json.JsonSerializer.Serialize(
+            new
+            {
+                Massa = massaAnterior,
+                LitologiaId = litologiaAnterior
+            }),
+
+        DadosNovos = System.Text.Json.JsonSerializer.Serialize(
+            new
+            {
+                Massa = request.Massa,
+                LitologiaId = request.LitologiaId
+            }),
+
+        CriadoEm = DateTime.UtcNow
+    };
+
     viagem.Massa = request.Massa;
     viagem.LitologiaId = request.LitologiaId;
 
-    await _context.SaveChangesAsync();
+    _context.AuditoriasViagem.Add(auditoria);
 
-    return (await BuscarPorIdAsync(id))!;
+    await _context.SaveChangesAsync();
+}
+return (await BuscarPorIdAsync(id))!;
 }
 
 

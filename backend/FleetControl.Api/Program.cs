@@ -15,6 +15,7 @@ var builder = WebApplication.CreateBuilder(args);
 
 // Controllers
 builder.Services.AddControllers();
+builder.Services.AddHttpContextAccessor();
 
 // Serviços da aplicação
 builder.Services.AddScoped<IEquipamentoService, EquipamentoService>();
