@@ -1,0 +1,77 @@
+
+.fc-cancelar-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  background: rgba(15, 23, 42, 0.7);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 20px;
+}
+
+.fc-cancelar-modal {
+  width: 100%;
+  max-width: 520px;
+  max-height: 90vh;
+  overflow-y: auto;
+  background: #fff;
+  color: #172033;
+  padding: 28px;
+  border-radius: 14px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25);
+}
+
+.fc-cancelar-modal h2 {
+  margin: 0 0 12px;
+}
+
+.fc-cancelar-modal p {
+  line-height: 1.5;
+}
+
+.fc-cancelar-modal form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.fc-cancelar-modal textarea {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px;
+  border: 1px solid #cbd5e1;
+  border-radius: 8px;
+  font: inherit;
+  resize: vertical;
+}
+
+.fc-cancelar-botoes {
+  display: flex;
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.fc-cancelar-botoes button {
+  padding: 11px 16px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.fc-cancelar-confirmar {
+  background: #b42318;
+  color: #fff;
+  border: none;
+}
+
+.fc-cancelar-confirmar:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.fc-cancelar-erro {
+  color: #b42318;
+  font-weight: 600;
+}

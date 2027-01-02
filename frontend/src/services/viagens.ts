@@ -65,3 +65,33 @@ export async function editarViagem(token: string, id: number, dados: EditarViage
   if (!resposta.ok) return tratarFalha(resposta)
   return (await resposta.json()) as ViagemApi
 }
+
+
+export type CancelarViagemRequest = {
+  justificativa: string
+}
+
+export async function cancelarViagem(
+  token: string,
+  id: number,
+  dados: CancelarViagemRequest
+): Promise<ViagemApi> {
+  const resposta = await fetch(
+    `/api/viagens/${id}/cancelar`,
+    {
+      method: 'PATCH',
+      headers: {
+        'Content-Type': 'application/json',
+        Authorization: `Bearer ${token}`,
+      },
+      body: JSON.stringify(dados),
+    }
+  )
+
+  if (!resposta.ok) {
+    return tratarFalha(resposta)
+  }
+
+  return (await resposta.json()) as ViagemApi
+}
+
